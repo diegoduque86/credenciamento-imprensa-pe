@@ -111,7 +111,6 @@ export function PainelSecom() {
 
       <div className="painel-filtros">
         <InputSearch
-          inputId="busca"
           label="Buscar"
           placeholder="Nome, veículo ou protocolo"
           value={busca}
