@@ -27,10 +27,11 @@ import {
   type Foto,
   type Solicitacao,
 } from "@/lib/solicitacao";
+import { AvisoPrivacidade } from "./aviso-privacidade";
 import { Cracha } from "./cracha";
 import { useSolicitacoes } from "./solicitacoes-provider";
 
-const AJUDA_FOTO = "JPG ou PNG, até 5 MB. Prefira foto frontal com fundo claro.";
+const AJUDA_FOTO = "JPG ou PNG, até 5 MB. Prefira uma foto frontal, com fundo claro.";
 
 function lerFoto(arquivo: File): Promise<Foto> {
   return new Promise((resolver, rejeitar) => {
@@ -86,11 +87,11 @@ export function FormularioCredenciamento() {
     setErros(encontrados);
 
     const primeiro = CAMPOS.find((campo) => encontrados[campo]);
-    if (primeiro || !dados.foto) {
-      document.getElementById(primeiro ?? "foto")?.focus();
+    if (primeiro) {
+      document.getElementById(primeiro)?.focus();
       return;
     }
-    setEnviada(registrar({ ...dados, foto: dados.foto }));
+    setEnviada(registrar(dados));
   }
 
   function recomecar() {
@@ -111,14 +112,49 @@ export function FormularioCredenciamento() {
 
   return (
     <div className="largura formulario-grade">
+      <aside className="lateral" aria-label="Sobre o credenciamento">
+        <h2 className="heading-h3">Sobre o credenciamento</h2>
+        <p>
+          No dia 6 de janeiro (quarta-feira), Raquel Lyra toma posse como governadora do Estado de
+          Pernambuco. Reeleita, a gestora assume o mandato para os próximos quatro anos ao lado de
+          sua vice, Priscila Krause.
+        </p>
+        <p>
+          Os profissionais de imprensa que desejam fazer a cobertura jornalística da posse, no
+          Palácio do Campo das Princesas, devem preencher o formulário de credenciamento.
+        </p>
+        <Message
+          severity="info"
+          className="mensagem"
+          summary="Importante"
+          text="A inscrição não garante o credenciamento. A aprovação será comunicada no e-mail cadastrado."
+        />
+        <div className="previa">
+          <Cracha
+            nome={dados.nomeCracha}
+            funcao={dados.funcao}
+            veiculo={dados.veiculo}
+            foto={dados.foto}
+          />
+          <p className="legenda">Prévia ilustrativa. O modelo oficial pode mudar.</p>
+        </div>
+        <div className="ajuda">
+          <h2 className="heading-h4">Precisa de ajuda?</h2>
+          <p>Entre em contato com a equipe de imprensa da SECOM.</p>
+          <a className="link" href="mailto:imprensa.secompe@gmail.com">
+            imprensa.secompe@gmail.com
+          </a>
+        </div>
+      </aside>
+
       <Card className="formulario-cartao">
         <form noValidate onSubmit={enviar} aria-labelledby="titulo-formulario">
           <div className="formulario-topo">
             <div>
               <h2 id="titulo-formulario" className="heading-h3">
-                Dados do profissional
+                Solicitar credenciamento
               </h2>
-              <p>Todos os campos são obrigatórios.</p>
+              <p>Preencha os dados do profissional de imprensa. Todos os campos são obrigatórios.</p>
             </div>
             <Button
               type="button"
@@ -153,6 +189,7 @@ export function FormularioCredenciamento() {
                 <InputText
                   inputId="nomeCompleto"
                   label="Nome completo"
+                  placeholder="Informe o nome completo"
                   autoComplete="name"
                   value={dados.nomeCompleto}
                   onChange={(e) => alterar("nomeCompleto", e.target.value)}
@@ -162,6 +199,7 @@ export function FormularioCredenciamento() {
               <InputText
                 inputId="nomeCracha"
                 label="Nome para crachá"
+                placeholder="Nome no crachá"
                 maxLength={32}
                 value={dados.nomeCracha}
                 onChange={(e) => alterar("nomeCracha", e.target.value)}
@@ -174,7 +212,7 @@ export function FormularioCredenciamento() {
                 placeholder="000.000.000-00"
                 value={dados.cpf}
                 onChange={(e) => alterar("cpf", formatarCpf(e.target.value))}
-                {...estado("cpf")}
+                {...estado("cpf", "Somente dados fictícios nesta demonstração.")}
               />
               <div className="campo-largo">
                 <FileInput
@@ -210,6 +248,7 @@ export function FormularioCredenciamento() {
               <InputText
                 inputId="veiculo"
                 label="Veículo de imprensa"
+                placeholder="Nome do veículo"
                 autoComplete="organization"
                 maxLength={60}
                 value={dados.veiculo}
@@ -226,6 +265,7 @@ export function FormularioCredenciamento() {
                 inputId="email"
                 type="email"
                 label="E-mail"
+                placeholder="exemplo@example.com"
                 autoComplete="email"
                 value={dados.email}
                 onChange={(e) => alterar("email", e.target.value)}
@@ -247,12 +287,17 @@ export function FormularioCredenciamento() {
           <div className="ciencia">
             <Checkbox
               inputId="ciente"
-              label="Li o aviso de privacidade e estou ciente de que este ambiente é exclusivamente demonstrativo."
               checked={dados.ciente}
               onChange={(e) => alterar("ciente", Boolean(e.checked))}
               invalid={Boolean(erros.ciente)}
               aria-describedby={erros.ciente ? "ciente-erro" : undefined}
             />
+            <div className="ciencia-texto">
+              <label htmlFor="ciente">Li o</label> <AvisoPrivacidade rotulo="aviso de privacidade" />{" "}
+              <label htmlFor="ciente">
+                e estou ciente de que este ambiente é exclusivamente demonstrativo.
+              </label>
+            </div>
             {erros.ciente && (
               <small id="ciente-erro" className="texto-erro">
                 {erros.ciente}
@@ -264,22 +309,6 @@ export function FormularioCredenciamento() {
         </form>
       </Card>
 
-      <aside className="lateral" aria-label="Prévia do crachá e ajuda">
-        <Cracha
-          nome={dados.nomeCracha}
-          funcao={dados.funcao}
-          veiculo={dados.veiculo}
-          foto={dados.foto}
-        />
-        <p className="legenda">Prévia ilustrativa. O modelo oficial pode mudar.</p>
-        <div className="ajuda">
-          <h2 className="heading-h4">Precisa de ajuda?</h2>
-          <p>Fale com a equipe de imprensa da SECOM.</p>
-          <a className="link" href="mailto:imprensa.secompe@gmail.com">
-            imprensa.secompe@gmail.com
-          </a>
-        </div>
-      </aside>
     </div>
   );
 }

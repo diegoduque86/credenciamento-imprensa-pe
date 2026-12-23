@@ -1,19 +1,21 @@
 "use client";
 
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
+import { createContext, useContext, useState, type ReactNode } from "react";
 import { SOLICITACOES_EXEMPLO } from "@/lib/exemplos";
 import {
-  gerarProtocolo,
+  proximoProtocolo,
+  type Comunicacao,
   type DadosFormulario,
-  type Foto,
   type Solicitacao,
   type Status,
 } from "@/lib/solicitacao";
 
 interface SolicitacoesContexto {
   solicitacoes: Solicitacao[];
-  registrar: (dados: DadosFormulario & { foto: Foto }) => Solicitacao;
-  definirStatus: (protocolo: string, status: Status) => void;
+  comunicacoes: Comunicacao[];
+  registrar: (dados: DadosFormulario) => Solicitacao;
+  decidir: (solicitacao: Solicitacao, status: Status, observacao: string) => void;
+  restaurarExemplos: () => void;
 }
 
 const Contexto = createContext<SolicitacoesContexto | null>(null);
@@ -24,12 +26,14 @@ const Contexto = createContext<SolicitacoesContexto | null>(null);
  */
 export function SolicitacoesProvider({ children }: { children: ReactNode }) {
   const [solicitacoes, setSolicitacoes] = useState(SOLICITACOES_EXEMPLO);
+  const [comunicacoes, setComunicacoes] = useState<Comunicacao[]>([]);
 
-  const registrar = useCallback((dados: DadosFormulario & { foto: Foto }) => {
+  function registrar(dados: DadosFormulario) {
     const nova: Solicitacao = {
-      protocolo: gerarProtocolo(),
+      protocolo: proximoProtocolo(solicitacoes),
       recebidaEm: new Date().toISOString(),
-      status: "em-analise",
+      status: "pendente",
+      observacao: "",
       nomeCompleto: dados.nomeCompleto.trim(),
       nomeCracha: dados.nomeCracha.trim(),
       cpf: dados.cpf,
@@ -39,21 +43,31 @@ export function SolicitacoesProvider({ children }: { children: ReactNode }) {
       email: dados.email.trim(),
       telefone: dados.telefone,
     };
-    setSolicitacoes((atuais) => [nova, ...atuais]);
+    setSolicitacoes([nova, ...solicitacoes]);
     return nova;
-  }, []);
+  }
 
-  const definirStatus = useCallback((protocolo: string, status: Status) => {
+  function decidir({ protocolo, email }: Solicitacao, status: Status, observacao: string) {
     setSolicitacoes((atuais) =>
-      atuais.map((s) => (s.protocolo === protocolo ? { ...s, status } : s)),
+      atuais.map((s) => (s.protocolo === protocolo ? { ...s, status, observacao } : s)),
     );
-  }, []);
+    if (status !== "pendente") {
+      setComunicacoes((atuais) => [{ id: atuais.length + 1, protocolo, email, status }, ...atuais]);
+    }
+  }
 
-  const valor = useMemo(
-    () => ({ solicitacoes, registrar, definirStatus }),
-    [solicitacoes, registrar, definirStatus],
+  function restaurarExemplos() {
+    setSolicitacoes(SOLICITACOES_EXEMPLO);
+    setComunicacoes([]);
+  }
+
+  return (
+    <Contexto.Provider
+      value={{ solicitacoes, comunicacoes, registrar, decidir, restaurarExemplos }}
+    >
+      {children}
+    </Contexto.Provider>
   );
-  return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;
 }
 
 export function useSolicitacoes() {

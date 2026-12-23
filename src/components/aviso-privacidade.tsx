@@ -3,13 +3,13 @@
 import { Button, Dialog } from "@uigovpe/components";
 import { useState } from "react";
 
-export function AvisoPrivacidade() {
+export function AvisoPrivacidade({ rotulo = "Aviso de privacidade" }: { rotulo?: string }) {
   const [aberto, setAberto] = useState(false);
 
   return (
     <>
       <button type="button" className="link" onClick={() => setAberto(true)}>
-        Aviso de privacidade
+        {rotulo}
       </button>
       <Dialog
         header="Aviso de privacidade"

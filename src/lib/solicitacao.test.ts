@@ -6,7 +6,8 @@ import {
   cpfValido,
   formatarCpf,
   formatarTelefone,
-  gerarProtocolo,
+  gerarCsv,
+  proximoProtocolo,
   validar,
   validarFoto,
   type DadosFormulario,
@@ -51,6 +52,25 @@ test("limita tipo e tamanho da foto", () => {
   assert.ok(validarFoto({ tipo: "application/pdf", tamanho: 10 }));
 });
 
-test("gera protocolos no formato esperado", () => {
-  assert.match(gerarProtocolo(), /^IMP-2027-[2-9A-HJKMNP-Z]{6}$/);
+test("numera protocolos em sequência", () => {
+  assert.equal(proximoProtocolo([]), "PE-2027-0001");
+  assert.equal(
+    proximoProtocolo([{ protocolo: "PE-2027-0006" }, { protocolo: "PE-2027-0002" }]),
+    "PE-2027-0007",
+  );
+});
+
+test("exporta CSV sem deixar fórmulas passarem", () => {
+  const csv = gerarCsv([
+    {
+      ...valido,
+      protocolo: "PE-2027-0001",
+      recebidaEm: "2026-12-16T12:00:00-03:00",
+      status: "pendente",
+      observacao: "",
+      veiculo: '=1+1 "A"',
+    },
+  ]);
+  assert.ok(csv.includes('"\'=1+1 ""A"""'));
+  assert.ok(csv.includes('"16/12/2026";"Pendente"'));
 });

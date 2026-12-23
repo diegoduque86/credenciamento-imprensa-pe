@@ -3,7 +3,8 @@
 Aplicação Next.js para o credenciamento de jornalistas na cobertura da posse da governadora de Pernambuco, com o Design System do estado (`@uigovpe/components` e `@uigovpe/styles`).
 
 - `/`: formulário de solicitação, com prévia do crachá e protocolo.
-- `/secom`: lista de solicitações, busca, filtro e aprovação ou rejeição.
+- `/secom`: indicadores, busca, filtros, análise com confirmação e exportação em CSV.
+- `/secom/comunicacoes`: prévia das mensagens de aprovação e rejeição.
 
 ## Rodar
 

@@ -1,23 +1,15 @@
-import type { DadosFormulario, Foto, Solicitacao } from "./solicitacao";
+import type { DadosFormulario, Solicitacao, Status } from "./solicitacao";
 
 /** Silhueta genérica: nenhum dado de demonstração usa foto de pessoa real. */
-const silhueta = (fundo: string, figura: string) =>
-  `data:image/svg+xml,${encodeURIComponent(
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 400"><rect width="300" height="400" fill="${fundo}"/><circle cx="150" cy="155" r="62" fill="${figura}"/><path d="M30 400c0-90 50-145 120-145s120 55 120 145z" fill="${figura}"/></svg>`,
-  )}`;
-
-const fotoExemplo = (fundo = "#e6f3ff", figura = "#337fff"): Foto => ({
-  nome: "foto-exemplo.png",
-  tipo: "image/png",
-  tamanho: 1024,
-  url: silhueta(fundo, figura),
-});
+const SILHUETA = `data:image/svg+xml,${encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 400"><rect width="300" height="400" fill="#e6f3ff"/><circle cx="150" cy="155" r="62" fill="#337fff"/><path d="M30 400c0-90 50-145 120-145s120 55 120 145z" fill="#337fff"/></svg>',
+)}`;
 
 export const FORMULARIO_EXEMPLO: DadosFormulario = {
   nomeCompleto: "Marina Exemplo da Silva",
   nomeCracha: "Marina Exemplo",
   cpf: "529.982.247-25",
-  foto: fotoExemplo(),
+  foto: { nome: "foto-exemplo.png", tipo: "image/png", tamanho: 1024, url: SILHUETA },
   funcao: "Repórter",
   veiculo: "Jornal Exemplo",
   email: "marina@example.com",
@@ -25,44 +17,37 @@ export const FORMULARIO_EXEMPLO: DadosFormulario = {
   ciente: false,
 };
 
+const exemplo = (
+  numero: number,
+  nome: string,
+  veiculo: string,
+  funcao: string,
+  dia: string,
+  status: Status,
+): Solicitacao => {
+  const primeiroNome = nome.split(" ")[0];
+  const usuario = primeiroNome.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
+  return {
+    protocolo: `PE-2027-${String(numero).padStart(4, "0")}`,
+    recebidaEm: `${dia}T12:00:00-03:00`,
+    status,
+    observacao: "",
+    nomeCompleto: `${nome} (exemplo)`,
+    nomeCracha: primeiroNome,
+    cpf: "000.000.000-00",
+    foto: null,
+    funcao,
+    veiculo,
+    email: `${usuario}@example.com`,
+    telefone: "(81) 90000-0000",
+  };
+};
+
 export const SOLICITACOES_EXEMPLO: Solicitacao[] = [
-  {
-    protocolo: "IMP-2027-DEMQ24",
-    recebidaEm: "2026-12-22T17:42:00-03:00",
-    status: "em-analise",
-    nomeCompleto: "Caio Fictício Ramos",
-    nomeCracha: "Caio Ramos",
-    cpf: "111.444.777-35",
-    foto: fotoExemplo(),
-    funcao: "Cinegrafista",
-    veiculo: "TV Demonstração",
-    email: "caio@example.com",
-    telefone: "(81) 99999-0001",
-  },
-  {
-    protocolo: "IMP-2027-DEMW37",
-    recebidaEm: "2026-12-22T10:15:00-03:00",
-    status: "em-analise",
-    nomeCompleto: "Lívia Modelo Cavalcanti",
-    nomeCracha: "Lívia Modelo",
-    cpf: "123.456.789-09",
-    foto: fotoExemplo("#fff6ce", "#b77706"),
-    funcao: "Fotógrafo(a)",
-    veiculo: "Agência Amostra",
-    email: "livia@example.com",
-    telefone: "(87) 99999-0002",
-  },
-  {
-    protocolo: "IMP-2027-DEMK58",
-    recebidaEm: "2026-12-21T15:03:00-03:00",
-    status: "aprovada",
-    nomeCompleto: "Otávio Teste Barbosa",
-    nomeCracha: "Otávio Barbosa",
-    cpf: "987.654.321-00",
-    foto: fotoExemplo("#eafbd7", "#2b6418"),
-    funcao: "Produtor(a)",
-    veiculo: "Rádio Ensaio",
-    email: "otavio@example.com",
-    telefone: "(81) 99999-0003",
-  },
+  exemplo(1, "Mariana Silva", "Jornal Exemplo", "Repórter", "2026-12-16", "pendente"),
+  exemplo(2, "Rafael Santos", "Agência Exemplo", "Fotógrafo(a)", "2026-12-16", "aprovado"),
+  exemplo(3, "Patrícia Oliveira", "TV Exemplo", "Cinegrafista", "2026-12-16", "pendente"),
+  exemplo(4, "Ricardo Souza", "Portal Exemplo", "Repórter", "2026-12-16", "rejeitado"),
+  exemplo(5, "Camila Gomes", "Rádio Exemplo", "Produtor(a)", "2026-12-17", "pendente"),
+  exemplo(6, "Lucas Lima", "Revista Exemplo", "Editor(a)", "2026-12-17", "aprovado"),
 ];

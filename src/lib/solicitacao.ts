@@ -47,13 +47,21 @@ export interface DadosFormulario {
 
 export type Erros = Partial<Record<Campo, string>>;
 
-export type Status = "em-analise" | "aprovada" | "rejeitada";
+export type Status = "pendente" | "aprovado" | "rejeitado";
 
-export interface Solicitacao extends Omit<DadosFormulario, "ciente" | "foto"> {
+export interface Solicitacao extends Omit<DadosFormulario, "ciente"> {
   protocolo: string;
   recebidaEm: string;
   status: Status;
-  foto: Foto;
+  /** Anotação interna de quem decidiu. Não aparece na mensagem ao profissional. */
+  observacao: string;
+}
+
+export interface Comunicacao {
+  id: number;
+  protocolo: string;
+  email: string;
+  status: Exclude<Status, "pendente">;
 }
 
 export const FORMULARIO_VAZIO: DadosFormulario = {
@@ -139,10 +147,42 @@ export function validar(dados: DadosFormulario): Erros {
   return erros;
 }
 
-/** Sem caracteres que se confundem ao ditar o protocolo (0/O, 1/I/L). */
-const ALFABETO = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
+/** Numeração sequencial, como PE-2027-0007. */
+export function proximoProtocolo(solicitacoes: Pick<Solicitacao, "protocolo">[]): string {
+  const maior = Math.max(0, ...solicitacoes.map((s) => Number(s.protocolo.split("-")[2])));
+  return `PE-2027-${String(maior + 1).padStart(4, "0")}`;
+}
 
-export function gerarProtocolo(): string {
-  const bytes = crypto.getRandomValues(new Uint8Array(6));
-  return `IMP-2027-${Array.from(bytes, (b) => ALFABETO[b % ALFABETO.length]).join("")}`;
+export const ROTULO_STATUS: Record<Status, string> = {
+  pendente: "Pendente",
+  aprovado: "Aprovado",
+  rejeitado: "Rejeitado",
+};
+
+const formatoData = new Intl.DateTimeFormat("pt-BR", {
+  dateStyle: "short",
+  timeZone: "America/Recife",
+});
+
+export const formatarData = (iso: string) => formatoData.format(new Date(iso));
+
+/** Aspas duplicadas e apóstrofo antes de =, +, - e @, que planilhas leem como fórmula. */
+const celulaCsv = (valor: string) =>
+  `"${(/^[=+\-@\t\r]/.test(valor) ? `'${valor}` : valor).replaceAll('"', '""')}"`;
+
+/** CSV com ponto e vírgula e BOM, para abrir direto no Excel em português. */
+export function gerarCsv(solicitacoes: Solicitacao[]): string {
+  const linhas = [
+    ["Protocolo", "Nome", "Crachá", "Função", "Veículo", "Data", "Situação"],
+    ...solicitacoes.map((s) => [
+      s.protocolo,
+      s.nomeCompleto,
+      s.nomeCracha,
+      s.funcao,
+      s.veiculo,
+      formatarData(s.recebidaEm),
+      ROTULO_STATUS[s.status],
+    ]),
+  ];
+  return "\uFEFF" + linhas.map((linha) => linha.map(celulaCsv).join(";")).join("\r\n");
 }

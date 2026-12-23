@@ -8,7 +8,7 @@ import { AvisoPrivacidade } from "./aviso-privacidade";
 import { SolicitacoesProvider } from "./solicitacoes-provider";
 
 const PAGINAS = [
-  { href: "/", rotulo: "Solicitar credenciamento" },
+  { href: "/", rotulo: "Portal" },
   { href: "/secom", rotulo: "Área da SECOM" },
 ];
 
@@ -25,7 +25,8 @@ export function Moldura({ children }: { children: ReactNode }) {
         <GovBar showCookies={false} isFixed={false} />
         <p className="faixa-demo">
           <Icon icon="info" outline aria-hidden />
-          <span>Ambiente de demonstração. Use apenas dados fictícios.</span>
+          <span><strong>Ambiente de demonstração.</strong> Use somente dados fictícios. Nenhuma inscrição
+            será enviada à SECOM.</span>
         </p>
         <header className="cabecalho">
           <div className="largura cabecalho-linha">
@@ -35,7 +36,7 @@ export function Moldura({ children }: { children: ReactNode }) {
             </Link>
             <nav aria-label="Principal" className="navegacao">
               {PAGINAS.map(({ href, rotulo }) => (
-                <Link key={href} href={href} aria-current={caminho === href ? "page" : undefined}>
+                <Link key={href} href={href} aria-current={(href === "/" ? caminho === "/" : caminho.startsWith(href)) ? "page" : undefined}>
                   {rotulo}
                 </Link>
               ))}

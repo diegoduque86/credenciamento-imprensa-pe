@@ -133,46 +133,69 @@ main:focus,
 .abertura {
   background: var(--color-background-dark);
   color: var(--color-text-bright);
-  padding-block: 3.5rem 7.5rem;
+  padding-block: var(--spacing-56);
+}
+
+.abertura-grade {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 21rem;
+  gap: var(--spacing-32);
+  align-items: center;
+}
+
+.abertura-titulo {
+  max-width: 11em;
+  font-size: clamp(2.5rem, 5vw, 4rem);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
 }
 
 .abertura-texto {
-  margin-top: var(--spacing-12);
+  margin-top: var(--spacing-16);
   max-width: 34rem;
   font-size: var(--text-size-md);
   line-height: 1.4;
 }
 
-.abertura-dados {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--spacing-12) var(--spacing-32);
-  margin-top: var(--spacing-24);
+.evento {
+  padding: var(--spacing-24);
+  border-radius: var(--outline-radius-large);
+  background: var(--color-surface-primary-default);
+}
+
+.evento strong {
   font-weight: 700;
 }
 
-.abertura-dados li {
+.evento-data {
   display: flex;
   align-items: center;
-  gap: var(--spacing-8);
+  gap: var(--spacing-16);
 }
 
-.abertura-dados .ui-icon {
+.evento-data strong {
+  font-size: 4rem;
+  line-height: 1;
   color: var(--color-light-yellow-soft);
 }
 
-.abertura-aviso {
-  margin-top: var(--spacing-16);
+.evento-local {
+  display: flex;
+  gap: var(--spacing-8);
+  margin-top: var(--spacing-20);
+  padding-top: var(--spacing-20);
+  border-top: 1px solid var(--color-light-blue-soft);
 }
 
 /* Formulário */
 
 .formulario-grade {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 18rem;
-  gap: var(--spacing-32);
+  grid-template-columns: 21rem minmax(0, 1fr);
+  gap: var(--spacing-40);
   align-items: start;
-  margin-top: -4.5rem;
+  margin-top: var(--spacing-40);
 }
 
 .formulario-topo {
@@ -183,7 +206,7 @@ main:focus,
   gap: var(--spacing-16);
 }
 
-.formulario-cartao .mensagem {
+.mensagem {
   width: 100%;
   justify-content: flex-start;
   margin-top: var(--spacing-24);
@@ -227,11 +250,18 @@ main:focus,
 }
 
 .ciencia {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--spacing-4) var(--spacing-12);
   margin-top: var(--spacing-32);
 }
 
 .ciencia label {
   cursor: pointer;
+}
+
+.ciencia .texto-erro {
+  grid-column: 2;
 }
 
 .texto-erro {
@@ -247,8 +277,12 @@ main:focus,
 /* Crachá */
 
 .lateral {
-  position: sticky;
-  top: var(--spacing-24);
+  display: grid;
+  gap: var(--spacing-16);
+}
+
+.lateral .mensagem {
+  margin-top: 0;
 }
 
 .cracha {
@@ -328,10 +362,6 @@ main:focus,
   color: var(--color-text-secondary);
 }
 
-.ajuda {
-  margin-top: var(--spacing-24);
-}
-
 .ajuda p {
   margin-block: var(--spacing-4);
 }
@@ -340,7 +370,7 @@ main:focus,
 
 .confirmacao {
   max-width: 44rem;
-  margin-top: -4.5rem;
+  margin-top: var(--spacing-40);
 }
 
 .confirmacao-texto {
@@ -371,23 +401,113 @@ main:focus,
 
 /* Área da SECOM */
 
-.painel {
-  padding-top: var(--spacing-40);
+.secom {
+  display: grid;
+  grid-template-columns: 13rem minmax(0, 1fr);
+  gap: var(--spacing-24) var(--spacing-40);
+  align-items: start;
+  padding-top: var(--spacing-32);
 }
 
-.painel-resumo {
-  margin-top: var(--spacing-8);
+.secom-menu ul {
+  display: grid;
+  gap: var(--spacing-8);
 }
 
-.painel-resumo strong {
+.secom-menu a {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-12);
+  padding: var(--spacing-12) var(--spacing-16);
+  border-radius: var(--outline-radius-default);
+}
+
+.secom-menu a:hover {
+  background: var(--color-surface-secondary-softer);
+}
+
+.secom-menu a[aria-current] {
+  background: var(--color-surface-primary-default);
+  color: var(--color-text-bright);
   font-weight: 700;
+}
+
+.painel-topo {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: start;
+  gap: var(--spacing-16);
+}
+
+.indicadores {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--spacing-16);
+  margin-top: var(--spacing-24);
+}
+
+.indicador {
+  display: flex;
+  flex-direction: column;
+  padding: var(--spacing-16);
+  border: 1px solid var(--color-outline-default);
+  border-radius: var(--outline-radius-default);
+  background: var(--color-background-default);
+  text-align: left;
+  cursor: pointer;
+}
+
+.indicador:hover {
+  border-color: var(--color-outline-primary);
+}
+
+.indicador[aria-pressed="true"] {
+  border-color: var(--color-outline-primary);
+  box-shadow: inset 0 0 0 1px var(--color-outline-primary);
+}
+
+.indicador strong {
+  font-size: var(--text-size-xl);
+  font-weight: 700;
+  line-height: 1.2;
 }
 
 .painel-filtros {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 14rem;
+  grid-template-columns: minmax(0, 1fr) 12rem 12rem;
   gap: var(--spacing-16);
-  margin-block: var(--spacing-24);
+  margin-block: var(--spacing-24) var(--spacing-16);
+}
+
+.painel-contagem {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--spacing-8);
+  margin-bottom: var(--spacing-8);
+}
+
+.decisao {
+  margin-top: var(--spacing-20);
+}
+
+.decisao textarea {
+  width: 100%;
+}
+
+.comunicacoes {
+  display: grid;
+  gap: var(--spacing-16);
+  margin-top: var(--spacing-24);
+}
+
+.comunicacoes .texto {
+  gap: var(--spacing-4);
+}
+
+.comunicacoes strong {
+  font-weight: 700;
 }
 
 .celula-pessoa {
@@ -429,6 +549,10 @@ main:focus,
   gap: var(--spacing-24);
 }
 
+.analise:not(:has(img)) {
+  grid-template-columns: auto minmax(0, 1fr);
+}
+
 .analise img {
   width: 100%;
   aspect-ratio: 3 / 4;
@@ -457,19 +581,32 @@ main:focus,
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .lateral {
-    position: static;
+  .abertura-grade {
+    grid-template-columns: minmax(0, 1fr);
   }
 
-  .cracha {
-    max-width: 18rem;
+  .previa {
+    display: none;
   }
+
+  .secom {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .secom-menu ul {
+    display: flex;
+  }
+
+  .indicadores {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
 }
 
 @media (max-width: 640px) {
   .campos,
   .painel-filtros,
-  .analise,
+  .analise.analise,
   .analise dl {
     grid-template-columns: minmax(0, 1fr);
   }
