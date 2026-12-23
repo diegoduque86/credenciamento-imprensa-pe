@@ -37,3 +37,9 @@ export const usuarioAtual = cache(async () => {
   const codigo = await lerCodigo();
   return codigo ? usuarioDaSessao(banco, codigo) : null;
 });
+
+/** Para ações e rotas: quem pode ver e decidir pedidos, já com a senha definitiva. */
+export async function analistaAtual() {
+  const usuario = await usuarioAtual();
+  return usuario && !usuario.senhaProvisoria ? usuario : null;
+}

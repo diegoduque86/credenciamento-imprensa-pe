@@ -1,17 +1,19 @@
 "use client";
 
 import {
-  Avatar,
   Button,
   Column,
   Dialog,
   Dropdown,
   InputSearch,
   InputTextarea,
+  Message,
   Table,
   Tag,
 } from "@uigovpe/components";
-import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { startTransition, useEffect, useState, useTransition } from "react";
+import { acaoDecidir, acaoLerCpf } from "@/app/secom/acoes";
 import {
   FUNCOES,
   ROTULO_STATUS,
@@ -20,7 +22,6 @@ import {
   type Solicitacao,
   type Status,
 } from "@/lib/solicitacao";
-import { useSolicitacoes } from "./solicitacoes-provider";
 
 type Filtro = Status | "todas";
 
@@ -54,13 +55,14 @@ function baixarCsv(solicitacoes: Solicitacao[]) {
   const url = URL.createObjectURL(new Blob([gerarCsv(solicitacoes)], { type: "text/csv" }));
   const link = document.createElement("a");
   link.href = url;
-  link.download = "credenciamentos-demonstracao.csv";
+  link.download = "credenciamentos.csv";
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export function PainelSecom() {
-  const { solicitacoes, restaurarExemplos } = useSolicitacoes();
+export function PainelSecom({ solicitacoes }: { solicitacoes: Solicitacao[] }) {
+  const router = useRouter();
+  const [atualizando, iniciarAtualizacao] = useTransition();
   const [busca, setBusca] = useState("");
   const [status, setStatus] = useState<Filtro>("todas");
   const [funcao, setFuncao] = useState("todas");
@@ -139,8 +141,8 @@ export function PainelSecom() {
         <span aria-live="polite">
           {visiveis.length} de {solicitacoes.length} solicitações
         </span>
-        <button type="button" className="link" onClick={restaurarExemplos}>
-          Restaurar exemplos
+        <button type="button" className="link" disabled={atualizando} onClick={() => iniciarAtualizacao(() => router.refresh())}>
+          {atualizando ? "Atualizando…" : "Atualizar lista"}
         </button>
       </div>
 
@@ -205,23 +207,47 @@ export function PainelSecom() {
 }
 
 function Analise({ solicitacao, aoFechar }: { solicitacao: Solicitacao; aoFechar: () => void }) {
-  const { decidir } = useSolicitacoes();
   const [decisao, setDecisao] = useState<"aprovado" | "rejeitado" | null>(null);
   const [observacao, setObservacao] = useState("");
 
+  const [erro, setErro] = useState("");
+  const [cpf, setCpf] = useState("Carregando…");
+  const [salvando, iniciarDecisao] = useTransition();
+
+  useEffect(() => {
+    let atual = true;
+    acaoLerCpf(solicitacao.id)
+      .catch(() => null)
+      .then((lido) => atual && setCpf(lido ?? "Não foi possível abrir"));
+    return () => {
+      atual = false;
+    };
+  }, [solicitacao.id]);
+
   function concluir(status: Status) {
-    decidir(solicitacao, status, observacao.trim());
-    aoFechar();
+    setErro("");
+    iniciarDecisao(async () => {
+      try {
+        const resultado = await acaoDecidir(solicitacao.id, status, observacao.trim());
+        // Fecha junto com a lista já atualizada, e não um instante antes.
+        if (!resultado.erro) return startTransition(aoFechar);
+        setErro(resultado.erro);
+        setDecisao(null);
+      } catch {
+        setErro("Não foi possível salvar. Confira a conexão e tente de novo.");
+      }
+    });
   }
 
   let acoes;
   if (decisao) {
     acoes = (
       <>
-        <Button outlined label="Cancelar" onClick={() => setDecisao(null)} />
+        <Button outlined label="Cancelar" disabled={salvando} onClick={() => setDecisao(null)} />
         <Button
           severity={decisao === "rejeitado" ? "danger" : undefined}
           label={decisao === "rejeitado" ? "Confirmar rejeição" : "Confirmar aprovação"}
+          loading={salvando}
           onClick={() => concluir(decisao)}
         />
       </>
@@ -239,19 +265,24 @@ function Analise({ solicitacao, aoFechar }: { solicitacao: Solicitacao; aoFechar
       </>
     );
   } else {
-    acoes = <Button outlined label="Reabrir análise" onClick={() => concluir("pendente")} />;
+    acoes = <Button outlined label="Reabrir análise" loading={salvando} onClick={() => concluir("pendente")} />;
   }
 
   const detalhes = [
     ["Protocolo", solicitacao.protocolo],
     ["Inscrição", formatarData(solicitacao.recebidaEm)],
     ["Nome para crachá", solicitacao.nomeCracha],
-    ["CPF", solicitacao.cpf],
+    ["CPF", cpf],
     ["Função", solicitacao.funcao],
     ["Veículo", solicitacao.veiculo],
     ["E-mail", solicitacao.email],
     ["Telefone", solicitacao.telefone],
-    ["Observação interna", solicitacao.observacao || "Nenhuma"],
+    ["Observação interna", solicitacao.decisao?.observacao || "Nenhuma"],
+    [
+      solicitacao.status === "pendente" ? "Reaberta por" : "Decidida por",
+      solicitacao.decisao &&
+        `${solicitacao.decisao.por}, em ${formatarData(solicitacao.decisao.em)}`,
+    ],
   ];
 
   return (
@@ -263,17 +294,19 @@ function Analise({ solicitacao, aoFechar }: { solicitacao: Solicitacao; aoFechar
       className="dialogo dialogo-analise"
       footer={<div className="acoes">{acoes}</div>}
     >
+      <div role="alert">
+        {erro && <Message severity="error" className="mensagem mensagem-analise" text={erro} />}
+      </div>
       <div className="analise">
-        {solicitacao.foto ? (
-          // eslint-disable-next-line @next/next/no-img-element -- imagem local em data URL
-          <img src={solicitacao.foto.url} alt={`Foto de ${solicitacao.nomeCompleto}`} />
-        ) : (
-          <Avatar label={solicitacao.nomeCompleto} />
-        )}
+        {/* eslint-disable-next-line @next/next/no-img-element -- o otimizador do Next não tem a sessão */}
+        <img
+          src={`/secom/foto/${solicitacao.id}`}
+          alt={`Foto de ${solicitacao.nomeCompleto}`}
+        />
         <div>
           <EtiquetaStatus status={solicitacao.status} />
           <dl>
-            {detalhes.map(([rotulo, valor]) => (
+            {detalhes.map(([rotulo, valor]) => valor && (
               <div key={rotulo}>
                 <dt>{rotulo}</dt>
                 <dd>{valor}</dd>

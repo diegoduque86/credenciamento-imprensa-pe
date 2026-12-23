@@ -1,20 +1,29 @@
 "use client";
 
-import { Card, Message } from "@uigovpe/components";
-import { useSolicitacoes } from "./solicitacoes-provider";
+import { Card, Message, Tag } from "@uigovpe/components";
+import type { Comunicacao } from "@/lib/solicitacao";
+
+const SITUACAO = {
+  pendente: { value: "Aguardando envio", severity: "warning" },
+  enviada: { value: "Enviada", severity: "success" },
+  falhou: { value: "Falhou", severity: "danger" },
+  cancelada: { value: "Cancelada", severity: "info" },
+} as const;
 
 const TEXTO = {
+  pendente: "",
   aprovado: "Sua solicitação de credenciamento foi aprovada.",
   rejeitado: "Sua solicitação de credenciamento não foi aprovada.",
 };
 
-export function ListaComunicacoes() {
-  const { comunicacoes } = useSolicitacoes();
-
+export function ListaComunicacoes({ comunicacoes }: { comunicacoes: Comunicacao[] }) {
   return (
     <>
       <h1 className="heading-h2">Comunicações</h1>
-      <p>Prévia dos e-mails que seriam enviados aos profissionais. Nenhum e-mail sai daqui.</p>
+      <p>
+        Mensagens geradas pelas decisões. O envio de e-mails ainda não está ligado: nenhuma delas
+        foi enviada aos profissionais.
+      </p>
       <div className="comunicacoes">
         {comunicacoes.length === 0 && (
           <Message
@@ -32,6 +41,9 @@ export function ListaComunicacoes() {
                 Para: <strong>{c.email}</strong>, protocolo {c.protocolo}
               </p>
               <p>{TEXTO[c.status]}</p>
+              <div>
+                <Tag {...SITUACAO[c.situacao]} />
+              </div>
             </div>
           </Card>
         ))}

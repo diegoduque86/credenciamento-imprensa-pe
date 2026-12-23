@@ -8,10 +8,18 @@ import { migrate as migrarPg } from "drizzle-orm/node-postgres/migrator";
 import { drizzle as drizzleLite } from "drizzle-orm/pglite";
 import { migrate as migrarLite } from "drizzle-orm/pglite/migrator";
 import pg from "pg";
-import { FORMULARIO_EXEMPLO } from "../lib/exemplos.ts";
+import { FORMULARIO_EXEMPLO, gerarCpfExemplo } from "../lib/exemplos.ts";
 import { criarProtecaoCpf } from "./cpf.ts";
 import { comunicacoes, decisoes, fotos, solicitacoes, usuariosSecom } from "./esquema.ts";
-import { ErroDeSolicitacao, decidirSolicitacao, registrarSolicitacao } from "./solicitacoes.ts";
+import {
+  ErroDeSolicitacao,
+  decidirSolicitacao,
+  lerCpf,
+  lerFoto,
+  listarComunicacoes,
+  listarSolicitacoes,
+  registrarSolicitacao,
+} from "./solicitacoes.ts";
 
 // Usa um PostgreSQL embutido. Com TEST_DATABASE_URL, usa um servidor (banco vazio e descartável).
 const servidor = process.env.TEST_DATABASE_URL;
@@ -91,6 +99,44 @@ test("registra, decide, reabre e apaga um pedido", async () => {
   assert.ok(segundo.id);
   for (const tabela of [fotos, decisoes, comunicacoes])
     assert.equal((await banco.select().from(tabela)).length, 0);
+});
+
+test("lista pedidos e mensagens para a SECOM, sem o CPF", async () => {
+  const primeiro = await registrar();
+  const segundo = await registrar({ cpf: gerarCpfExemplo(), telefone: "(81) 3333-0000" });
+  await decidir(primeiro.id, "aprovado");
+  await decidir(primeiro.id, "pendente");
+  await decidirSolicitacao(banco, {
+    solicitacaoId: primeiro.id,
+    usuarioId,
+    status: "rejeitado",
+    observacao: " Fora do prazo ",
+  });
+
+  const lista = await listarSolicitacoes(banco);
+  assert.deepEqual(lista.map((s) => s.id), [segundo.id, primeiro.id]);
+  assert.equal(lista[0].decisao, null);
+  assert.equal(lista[0].telefone, "(81) 3333-0000");
+  assert.equal(lista[1].status, "rejeitado");
+  assert.equal(lista[1].decisao?.por, "Analista");
+  assert.equal(lista[1].decisao?.observacao, "Fora do prazo");
+  assert.ok(!/cpf/i.test(JSON.stringify(lista)));
+
+  assert.equal(await lerCpf(banco, cpf, primeiro.id), "529.982.247-25");
+  const foto = await lerFoto(banco, primeiro.id);
+  assert.equal(foto?.tipo, "image/png");
+  assert.deepEqual(Buffer.from(foto!.conteudo), PNG);
+  assert.equal(await lerCpf(banco, cpf, usuarioId), null);
+  assert.equal(await lerFoto(banco, usuarioId), null);
+
+  assert.deepEqual(
+    (await listarComunicacoes(banco)).map((c) => [c.protocolo, c.status, c.situacao]),
+    [
+      [primeiro.protocolo, "rejeitado", "pendente"],
+      [primeiro.protocolo, "aprovado", "cancelada"],
+    ],
+  );
+  await banco.delete(solicitacoes);
 });
 
 test("envios e decisões simultâneos não se duplicam", async () => {

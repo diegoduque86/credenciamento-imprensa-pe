@@ -7,6 +7,8 @@ export const FUNCOES = [
   "Outra",
 ] as const;
 
+/** Gravada em cada pedido. Mude sempre que o texto de `aviso-privacidade.tsx` mudar. */
+export const AVISO_VERSAO = "prototipo-2026-12-23";
 export const TAMANHO_MAXIMO_FOTO = 5 * 1024 * 1024;
 /** Máximo de caracteres. O banco aplica os mesmos limites. */
 export const LIMITES = { nomeCompleto: 150, nomeCracha: 32, veiculo: 60, email: 254 } as const;
@@ -31,7 +33,7 @@ export interface Foto {
   nome: string;
   tipo: string;
   tamanho: number;
-  /** Imagem em data URL, usada na prévia e na área da SECOM. */
+  /** Imagem em data URL, usada na prévia e no envio. */
   url: string;
 }
 
@@ -51,19 +53,24 @@ export type Erros = Partial<Record<Campo, string>>;
 
 export type Status = "pendente" | "aprovado" | "rejeitado";
 
-export interface Solicitacao extends Omit<DadosFormulario, "ciente"> {
+/** Pedido como aparece na área da SECOM. O CPF e a foto são buscados só ao abrir a análise. */
+export interface Solicitacao extends Omit<DadosFormulario, "ciente" | "cpf" | "foto"> {
+  id: string;
   protocolo: string;
   recebidaEm: string;
   status: Status;
-  /** Anotação interna de quem decidiu. Não aparece na mensagem ao profissional. */
-  observacao: string;
+  /** Última decisão ou reabertura. A observação é interna: não vai para o profissional. */
+  decisao: { por: string; em: string; observacao: string } | null;
 }
 
+export type SituacaoComunicacao = "pendente" | "enviada" | "falhou" | "cancelada";
+
 export interface Comunicacao {
-  id: number;
+  id: string;
   protocolo: string;
   email: string;
-  status: Exclude<Status, "pendente">;
+  status: Status;
+  situacao: SituacaoComunicacao;
 }
 
 export const FORMULARIO_VAZIO: DadosFormulario = {
@@ -103,16 +110,21 @@ export function formatarTelefone(valor: string): string {
     : `(${ddd}) ${resto.slice(0, corte)}-${resto.slice(corte)}`;
 }
 
+/** Dígito que confere todos os anteriores. */
+export function verificadorCpf(anteriores: string): number {
+  let soma = 0;
+  for (let i = 0; i < anteriores.length; i++)
+    soma += Number(anteriores[i]) * (anteriores.length + 1 - i);
+  return ((soma * 10) % 11) % 10;
+}
+
 export function cpfValido(valor: string): boolean {
   const cpf = digitos(valor);
   if (cpf.length !== 11 || /^(\d)\1+$/.test(cpf)) return false;
-
-  const verificador = (tamanho: number) => {
-    let soma = 0;
-    for (let i = 0; i < tamanho; i++) soma += Number(cpf[i]) * (tamanho + 1 - i);
-    return ((soma * 10) % 11) % 10;
-  };
-  return verificador(9) === Number(cpf[9]) && verificador(10) === Number(cpf[10]);
+  return (
+    verificadorCpf(cpf.slice(0, 9)) === Number(cpf[9]) &&
+    verificadorCpf(cpf.slice(0, 10)) === Number(cpf[10])
+  );
 }
 
 export function validarFoto(foto: Pick<Foto, "tipo" | "tamanho">): string | null {
@@ -120,6 +132,10 @@ export function validarFoto(foto: Pick<Foto, "tipo" | "tamanho">): string | null
   if (foto.tamanho > TAMANHO_MAXIMO_FOTO) return "A foto passa de 5 MB. Escolha uma menor.";
   return null;
 }
+
+/** Identificador (UUID) de um pedido. */
+export const idValido = (id: unknown): id is string =>
+  typeof id === "string" && /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id);
 
 export const emailValido = (email: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email);
 
@@ -153,12 +169,6 @@ export function validar(dados: DadosFormulario): Erros {
   if (!dados.ciente) erros.ciente = "Confirme que leu o aviso de privacidade.";
 
   return erros;
-}
-
-/** Numeração sequencial, como PE-2027-0007. */
-export function proximoProtocolo(solicitacoes: Pick<Solicitacao, "protocolo">[]): string {
-  const maior = Math.max(0, ...solicitacoes.map((s) => Number(s.protocolo.split("-")[2])));
-  return `PE-2027-${String(maior + 1).padStart(4, "0")}`;
 }
 
 export const ROTULO_STATUS: Record<Status, string> = {

@@ -632,8 +632,8 @@ main:focus,
   gap: var(--spacing-24);
 }
 
-.analise:not(:has(img)) {
-  grid-template-columns: auto minmax(0, 1fr);
+.mensagem-analise {
+  margin-block: 0 var(--spacing-16);
 }
 
 .analise img {

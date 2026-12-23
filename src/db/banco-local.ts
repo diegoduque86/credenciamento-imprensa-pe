@@ -1,4 +1,6 @@
 import "server-only";
+import { randomBytes } from "node:crypto";
+import { readFile, writeFile } from "node:fs/promises";
 import { PGlite } from "@electric-sql/pglite";
 import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
@@ -24,4 +26,16 @@ export async function abrirBancoLocal() {
     );
   }
   return banco;
+}
+
+/** Chave dos CPFs deste computador. Fica junto do banco: apagar a pasta apaga os dois. */
+export async function lerChaveLocal(): Promise<string> {
+  const arquivo = `${PASTA}/cpf-chave`;
+  try {
+    // "wx" só cria: nunca troca uma chave que já protege CPFs gravados.
+    await writeFile(arquivo, randomBytes(32).toString("base64"), { flag: "wx", mode: 0o600 });
+  } catch (erro) {
+    if ((erro as NodeJS.ErrnoException).code !== "EEXIST") throw erro;
+  }
+  return readFile(arquivo, "utf8");
 }

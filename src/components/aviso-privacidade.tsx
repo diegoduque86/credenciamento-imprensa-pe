@@ -3,6 +3,7 @@
 import { Button, Dialog } from "@uigovpe/components";
 import { useState } from "react";
 
+/** Ao mudar o texto, mude também `AVISO_VERSAO`. */
 export function AvisoPrivacidade({ rotulo = "Aviso de privacidade" }: { rotulo?: string }) {
   const [aberto, setAberto] = useState(false);
 
@@ -25,8 +26,9 @@ export function AvisoPrivacidade({ rotulo = "Aviso de privacidade" }: { rotulo?:
             de terceiros.
           </p>
           <p>
-            As informações ficam só na memória desta página e se perdem quando ela é recarregada.
-            Nenhum e-mail é enviado.
+            As informações enviadas ficam gravadas no banco de dados deste ambiente, com o CPF
+            cifrado, e podem ser vistas por quem tem acesso à área da SECOM. Nenhum e-mail é
+            enviado.
           </p>
           <p>
             A versão oficial deverá informar a finalidade do tratamento, o responsável, o prazo de
