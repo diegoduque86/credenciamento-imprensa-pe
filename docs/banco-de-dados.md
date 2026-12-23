@@ -8,6 +8,7 @@ erDiagram
   solicitacoes ||--o{ decisoes : "recebe"
   usuarios_secom ||--o{ decisoes : "toma"
   decisoes ||--o| comunicacoes : "gera"
+  usuarios_secom ||--o{ sessoes_secom : "abre"
 
   solicitacoes {
     uuid id PK
@@ -35,6 +36,16 @@ erDiagram
     text nome
     text email UK
     boolean ativo
+    boolean administrador
+    text senha_hash "scrypt"
+    boolean senha_provisoria
+    int falhas_login
+    timestamptz bloqueado_ate
+  }
+  sessoes_secom {
+    text codigo_resumo PK
+    uuid usuario_id FK
+    timestamptz expira_em
   }
   decisoes {
     uuid id PK
@@ -62,8 +73,11 @@ erDiagram
 - **E-mails.** A decisão entra na fila `comunicacoes`. Reabrir cancela a mensagem que ainda não saiu.
 - **Protocolo.** O banco numera em sequência. Pode haver saltos quando um envio é recusado.
 
+- **Usuários.** São desativados, nunca apagados, para o histórico manter quem decidiu.
+
 ## Proteção de dados
 
+- Das senhas e das sessões, o banco guarda só resumos que não permitem recuperar o original.
 - O CPF é cifrado pela aplicação com `CPF_CHAVE`, que fica fora do banco e do repositório. **Se a chave se perder, os CPFs não podem ser recuperados.**
 - Nome, e-mail, telefone e foto não são cifrados pela aplicação. A hospedagem precisa oferecer disco e cópias de segurança criptografados e acesso restrito.
 - Apagar uma solicitação apaga também foto, decisões e comunicações. O prazo de retenção ainda precisa ser definido pela SECOM.
@@ -79,6 +93,7 @@ CPF_CHAVE=   # gere com: openssl rand -base64 32
 
 ```bash
 npm run db:migrate    # cria ou atualiza as tabelas
+npm run secom:admin -- "Nome" email   # cria o primeiro administrador
 npm run db:generate   # gera uma migração depois de mudar o esquema
 npm test              # usa um PostgreSQL embutido, sem instalar nada
 ```

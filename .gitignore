@@ -39,3 +39,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# banco usado por npm run dev quando não há DATABASE_URL
+/.banco-local/

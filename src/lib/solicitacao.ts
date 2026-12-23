@@ -121,6 +121,8 @@ export function validarFoto(foto: Pick<Foto, "tipo" | "tamanho">): string | null
   return null;
 }
 
+export const emailValido = (email: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email);
+
 export function validar(dados: DadosFormulario): Erros {
   const erros: Erros = {};
 
@@ -140,7 +142,7 @@ export function validar(dados: DadosFormulario): Erros {
   if (!(FUNCOES as readonly string[]).includes(dados.funcao))
     erros.funcao = "Selecione a função.";
   if (!dados.veiculo.trim()) erros.veiculo = "Informe o veículo de imprensa.";
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(dados.email.trim()))
+  if (!emailValido(dados.email.trim()))
     erros.email = "Informe um e-mail válido, como nome@veiculo.com.br.";
   if (![10, 11].includes(digitos(dados.telefone).length))
     erros.telefone = "Informe o telefone com DDD.";

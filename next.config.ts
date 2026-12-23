@@ -1,9 +1,10 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
+  // Banco embutido de `npm run dev`: só funciona fora do empacotamento.
+  serverExternalPackages: ["@electric-sql/pglite"],
 };
 
 export default nextConfig;

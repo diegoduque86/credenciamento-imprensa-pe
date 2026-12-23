@@ -10,7 +10,7 @@ import {
 import type { ProtecaoCpf } from "./cpf.ts";
 import { comunicacoes, decisoes, fotos, solicitacoes } from "./esquema.ts";
 
-type Banco = PgDatabase<PgQueryResultHKT, Record<string, unknown>>;
+export type Banco = PgDatabase<PgQueryResultHKT, Record<string, unknown>>;
 
 export class ErroDeSolicitacao extends Error {
   readonly motivo: "invalida" | "cpf_repetido" | "status_mudou";
