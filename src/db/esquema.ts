@@ -88,7 +88,7 @@ export const fotos = pgTable(
   ],
 );
 
-/** Quem pode analisar pedidos. O login ainda não existe e vai se ligar a esta tabela. */
+/** Quem pode entrar na área da SECOM. Desative em vez de apagar, para manter o histórico. */
 export const usuariosSecom = pgTable(
   "usuarios_secom",
   {
@@ -96,9 +96,30 @@ export const usuariosSecom = pgTable(
     nome: text("nome").notNull(),
     email: text("email").notNull().unique(),
     ativo: boolean("ativo").notNull().default(true),
+    /** Pode cadastrar, desativar e gerar senha para outras pessoas. */
+    administrador: boolean("administrador").notNull().default(false),
+    /** Ver `senha.ts`. Sem valor, a pessoa não consegue entrar. */
+    senhaHash: text("senha_hash"),
+    /** Senha criada por outra pessoa: precisa ser trocada no primeiro acesso. */
+    senhaProvisoria: boolean("senha_provisoria").notNull().default(true),
+    falhasLogin: integer("falhas_login").notNull().default(0),
+    bloqueadoAte: instante("bloqueado_ate"),
     criadoEm: instante("criado_em").notNull().defaultNow(),
   },
   (t) => [check("email_minusculo", sql`${t.email} = lower(${t.email})`)],
+);
+
+/** Acessos abertos. Guarda só o resumo do código que fica no cookie. */
+export const sessoesSecom = pgTable(
+  "sessoes_secom",
+  {
+    codigoResumo: text("codigo_resumo").primaryKey(),
+    usuarioId: uuid("usuario_id")
+      .notNull()
+      .references(() => usuariosSecom.id, { onDelete: "cascade" }),
+    expiraEm: instante("expira_em").notNull(),
+  },
+  (t) => [index("sessoes_secom_usuario").on(t.usuarioId)],
 );
 
 /** Histórico de aprovações, rejeições e reaberturas (status `pendente`). */

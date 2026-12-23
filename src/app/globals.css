@@ -432,6 +432,89 @@ main:focus,
   font-weight: 700;
 }
 
+.secom-lateral {
+  display: grid;
+  gap: var(--spacing-24);
+}
+
+.secom-usuario {
+  display: grid;
+  gap: var(--spacing-8);
+  justify-items: start;
+  padding-top: var(--spacing-24);
+  border-top: 1px solid var(--color-outline-default);
+  overflow-wrap: anywhere;
+}
+
+.secom-usuario strong,
+.usuarios strong,
+.senha-provisoria {
+  font-weight: 700;
+}
+
+.senha-provisoria {
+  font-family: monospace;
+  user-select: all;
+}
+
+.acesso {
+  max-width: 30rem;
+  margin-top: var(--spacing-40);
+}
+
+.acesso-formulario {
+  display: grid;
+  gap: var(--spacing-20);
+}
+
+.acesso-formulario .mensagem {
+  margin-top: 0;
+}
+
+.acesso-formulario .p-inputtext {
+  width: 100%;
+}
+
+.acesso-voltar {
+  display: inline-block;
+  margin-top: var(--spacing-16);
+}
+
+.novo-usuario {
+  margin-top: var(--spacing-24);
+}
+
+.novo-usuario .campos {
+  margin-top: var(--spacing-16);
+}
+
+.usuarios {
+  margin-top: var(--spacing-24);
+}
+
+.usuarios > li {
+  padding-block: var(--spacing-16);
+  border-bottom: 1px solid var(--color-outline-default);
+}
+
+.usuario-linha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-12) var(--spacing-16);
+}
+
+.usuario-linha .celula-pessoa {
+  flex: 1 1 14rem;
+  overflow-wrap: anywhere;
+}
+
+.usuario-etiquetas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-8);
+}
+
 .painel-topo {
   display: flex;
   flex-wrap: wrap;
@@ -595,6 +678,15 @@ main:focus,
 
   .secom-menu ul {
     display: flex;
+    flex-wrap: wrap;
+  }
+
+  .secom-usuario {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--spacing-8) var(--spacing-16);
+    padding-top: var(--spacing-16);
   }
 
   .indicadores {
