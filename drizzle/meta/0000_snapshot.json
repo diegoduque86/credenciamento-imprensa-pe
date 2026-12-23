@@ -1,0 +1,534 @@
+{
+  "id": "b5a7adc5-8424-4a70-8a42-f6661dbe5f8f",
+  "prevId": "00000000-0000-0000-0000-000000000000",
+  "version": "7",
+  "dialect": "postgresql",
+  "tables": {
+    "public.comunicacoes": {
+      "name": "comunicacoes",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "decisao_id": {
+          "name": "decisao_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "destinatario": {
+          "name": "destinatario",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "situacao": {
+          "name": "situacao",
+          "type": "situacao_comunicacao",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'pendente'"
+        },
+        "criada_em": {
+          "name": "criada_em",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "enviada_em": {
+          "name": "enviada_em",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "erro": {
+          "name": "erro",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "comunicacoes_decisao_id_decisoes_id_fk": {
+          "name": "comunicacoes_decisao_id_decisoes_id_fk",
+          "tableFrom": "comunicacoes",
+          "tableTo": "decisoes",
+          "columnsFrom": [
+            "decisao_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "comunicacoes_decisao_id_unique": {
+          "name": "comunicacoes_decisao_id_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "decisao_id"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "envio_datado": {
+          "name": "envio_datado",
+          "value": "(\"comunicacoes\".\"situacao\" = 'enviada') = (\"comunicacoes\".\"enviada_em\" is not null)"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.decisoes": {
+      "name": "decisoes",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "solicitacao_id": {
+          "name": "solicitacao_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "usuario_id": {
+          "name": "usuario_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "status": {
+          "name": "status",
+          "type": "status_solicitacao",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "observacao": {
+          "name": "observacao",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        },
+        "decidida_em": {
+          "name": "decidida_em",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "decisoes_solicitacao": {
+          "name": "decisoes_solicitacao",
+          "columns": [
+            {
+              "expression": "solicitacao_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "decidida_em",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "decisoes_solicitacao_id_solicitacoes_id_fk": {
+          "name": "decisoes_solicitacao_id_solicitacoes_id_fk",
+          "tableFrom": "decisoes",
+          "tableTo": "solicitacoes",
+          "columnsFrom": [
+            "solicitacao_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "decisoes_usuario_id_usuarios_secom_id_fk": {
+          "name": "decisoes_usuario_id_usuarios_secom_id_fk",
+          "tableFrom": "decisoes",
+          "tableTo": "usuarios_secom",
+          "columnsFrom": [
+            "usuario_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "observacao_tamanho": {
+          "name": "observacao_tamanho",
+          "value": "length(\"decisoes\".\"observacao\") <= 500"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.fotos": {
+      "name": "fotos",
+      "schema": "",
+      "columns": {
+        "solicitacao_id": {
+          "name": "solicitacao_id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "tipo": {
+          "name": "tipo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "conteudo": {
+          "name": "conteudo",
+          "type": "bytea",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "fotos_solicitacao_id_solicitacoes_id_fk": {
+          "name": "fotos_solicitacao_id_solicitacoes_id_fk",
+          "tableFrom": "fotos",
+          "tableTo": "solicitacoes",
+          "columnsFrom": [
+            "solicitacao_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "foto_tipo": {
+          "name": "foto_tipo",
+          "value": "\"fotos\".\"tipo\" in ('image/jpeg', 'image/png')"
+        },
+        "foto_tamanho": {
+          "name": "foto_tamanho",
+          "value": "octet_length(\"fotos\".\"conteudo\") between 1 and 5242880"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.solicitacoes": {
+      "name": "solicitacoes",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "numero": {
+          "name": "numero",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "identity": {
+            "type": "always",
+            "name": "solicitacoes_numero_seq",
+            "schema": "public",
+            "increment": "1",
+            "startWith": "1",
+            "minValue": "1",
+            "maxValue": "2147483647",
+            "cache": "1",
+            "cycle": false
+          }
+        },
+        "protocolo": {
+          "name": "protocolo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "generated": {
+            "as": "'PE-2027-' || lpad(numero::text, greatest(4, length(numero::text)), '0')",
+            "type": "stored"
+          }
+        },
+        "status": {
+          "name": "status",
+          "type": "status_solicitacao",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'pendente'"
+        },
+        "nome_completo": {
+          "name": "nome_completo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "nome_cracha": {
+          "name": "nome_cracha",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "cpf_cifrado": {
+          "name": "cpf_cifrado",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "cpf_resumo": {
+          "name": "cpf_resumo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "funcao": {
+          "name": "funcao",
+          "type": "funcao_profissional",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "veiculo": {
+          "name": "veiculo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "email": {
+          "name": "email",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "telefone": {
+          "name": "telefone",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "aviso_versao": {
+          "name": "aviso_versao",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ciente_em": {
+          "name": "ciente_em",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "recebida_em": {
+          "name": "recebida_em",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "solicitacoes_cpf_ativo": {
+          "name": "solicitacoes_cpf_ativo",
+          "columns": [
+            {
+              "expression": "cpf_resumo",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"solicitacoes\".\"status\" <> 'rejeitado'",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "solicitacoes_numero_unique": {
+          "name": "solicitacoes_numero_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "numero"
+          ]
+        },
+        "solicitacoes_protocolo_unique": {
+          "name": "solicitacoes_protocolo_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "protocolo"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "nome_completo_tamanho": {
+          "name": "nome_completo_tamanho",
+          "value": "length(\"solicitacoes\".\"nome_completo\") between 1 and 150"
+        },
+        "nome_cracha_tamanho": {
+          "name": "nome_cracha_tamanho",
+          "value": "length(\"solicitacoes\".\"nome_cracha\") between 1 and 32"
+        },
+        "veiculo_tamanho": {
+          "name": "veiculo_tamanho",
+          "value": "length(\"solicitacoes\".\"veiculo\") between 1 and 60"
+        },
+        "email_tamanho": {
+          "name": "email_tamanho",
+          "value": "length(\"solicitacoes\".\"email\") between 3 and 254"
+        },
+        "telefone_formato": {
+          "name": "telefone_formato",
+          "value": "\"solicitacoes\".\"telefone\" ~ '^[0-9]{10,11}$'"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.usuarios_secom": {
+      "name": "usuarios_secom",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "nome": {
+          "name": "nome",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "email": {
+          "name": "email",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ativo": {
+          "name": "ativo",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "criado_em": {
+          "name": "criado_em",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "usuarios_secom_email_unique": {
+          "name": "usuarios_secom_email_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "email"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "email_minusculo": {
+          "name": "email_minusculo",
+          "value": "\"usuarios_secom\".\"email\" = lower(\"usuarios_secom\".\"email\")"
+        }
+      },
+      "isRLSEnabled": false
+    }
+  },
+  "enums": {
+    "public.funcao_profissional": {
+      "name": "funcao_profissional",
+      "schema": "public",
+      "values": [
+        "Repórter",
+        "Fotógrafo(a)",
+        "Cinegrafista",
+        "Produtor(a)",
+        "Editor(a)",
+        "Outra"
+      ]
+    },
+    "public.situacao_comunicacao": {
+      "name": "situacao_comunicacao",
+      "schema": "public",
+      "values": [
+        "pendente",
+        "enviada",
+        "falhou",
+        "cancelada"
+      ]
+    },
+    "public.status_solicitacao": {
+      "name": "status_solicitacao",
+      "schema": "public",
+      "values": [
+        "pendente",
+        "aprovado",
+        "rejeitado"
+      ]
+    }
+  },
+  "schemas": {},
+  "sequences": {},
+  "roles": {},
+  "policies": {},
+  "views": {},
+  "_meta": {
+    "columns": {},
+    "schemas": {},
+    "tables": {}
+  }
+}

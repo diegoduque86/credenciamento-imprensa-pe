@@ -19,7 +19,7 @@ Outros comandos: `npm test`, `npm run lint`, `npm run typecheck` e `npm run buil
 
 É um protótipo para validação, com dados fictícios. Antes de receber pedidos reais, faltam:
 
-- **Armazenamento:** as solicitações ficam na memória da página e somem ao recarregar. A troca por uma API acontece em `src/components/solicitacoes-provider.tsx`. As regras de `src/lib/solicitacao.ts` devem ser repetidas no servidor.
+- **Armazenamento:** a [estrutura do banco](docs/banco-de-dados.md) está pronta, mas as telas ainda não a usam: as solicitações ficam na memória da página e somem ao recarregar. A troca acontece em `src/components/solicitacoes-provider.tsx`.
 - **Acesso:** `/secom` está aberta, sem login.
 - **E-mail:** nenhuma decisão é enviada ao jornalista.
 - **Privacidade:** o aviso oficial precisa ser validado pela SECOM e pela área de proteção de dados.
