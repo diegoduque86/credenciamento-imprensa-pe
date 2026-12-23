@@ -1,14 +1,18 @@
-import { and, eq, inArray } from "drizzle-orm";
+import { and, desc, eq, inArray } from "drizzle-orm";
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
 import {
   FUNCOES,
+  formatarCpf,
+  formatarTelefone,
   validar,
+  type Comunicacao,
   type DadosFormulario,
   type Erros,
+  type Solicitacao,
   type Status,
 } from "../lib/solicitacao.ts";
 import type { ProtecaoCpf } from "./cpf.ts";
-import { comunicacoes, decisoes, fotos, solicitacoes } from "./esquema.ts";
+import { comunicacoes, decisoes, fotos, solicitacoes, usuariosSecom } from "./esquema.ts";
 
 export type Banco = PgDatabase<PgQueryResultHKT, Record<string, unknown>>;
 
@@ -129,4 +133,77 @@ export async function decidirSolicitacao(
       throw cpfRepetido();
     throw erro;
   }
+}
+
+/** Todos os pedidos, dos mais novos aos mais antigos, com a última decisão. */
+export async function listarSolicitacoes(banco: Banco): Promise<Solicitacao[]> {
+  const ultima = banco
+    .selectDistinctOn([decisoes.solicitacaoId], {
+      solicitacaoId: decisoes.solicitacaoId,
+      por: usuariosSecom.nome,
+      em: decisoes.decididaEm,
+      observacao: decisoes.observacao,
+    })
+    .from(decisoes)
+    .innerJoin(usuariosSecom, eq(usuariosSecom.id, decisoes.usuarioId))
+    .orderBy(decisoes.solicitacaoId, desc(decisoes.decididaEm))
+    .as("ultima");
+
+  const linhas = await banco
+    .select({
+      id: solicitacoes.id,
+      protocolo: solicitacoes.protocolo,
+      recebidaEm: solicitacoes.recebidaEm,
+      status: solicitacoes.status,
+      nomeCompleto: solicitacoes.nomeCompleto,
+      nomeCracha: solicitacoes.nomeCracha,
+      funcao: solicitacoes.funcao,
+      veiculo: solicitacoes.veiculo,
+      email: solicitacoes.email,
+      telefone: solicitacoes.telefone,
+      por: ultima.por,
+      em: ultima.em,
+      observacao: ultima.observacao,
+    })
+    .from(solicitacoes)
+    .leftJoin(ultima, eq(ultima.solicitacaoId, solicitacoes.id))
+    .orderBy(desc(solicitacoes.numero));
+
+  return linhas.map(({ por, em, observacao, ...linha }) => ({
+    ...linha,
+    recebidaEm: linha.recebidaEm.toISOString(),
+    telefone: formatarTelefone(linha.telefone),
+    decisao: por && em ? { por, em: em.toISOString(), observacao: observacao ?? "" } : null,
+  }));
+}
+
+export async function lerCpf(banco: Banco, cpf: ProtecaoCpf, id: string): Promise<string | null> {
+  const [linha] = await banco
+    .select({ cifrado: solicitacoes.cpfCifrado })
+    .from(solicitacoes)
+    .where(eq(solicitacoes.id, id));
+  return linha ? formatarCpf(cpf.decifrar(linha.cifrado)) : null;
+}
+
+export async function lerFoto(banco: Banco, id: string) {
+  const [foto] = await banco
+    .select({ tipo: fotos.tipo, conteudo: fotos.conteudo })
+    .from(fotos)
+    .where(eq(fotos.solicitacaoId, id));
+  return foto ?? null;
+}
+
+export function listarComunicacoes(banco: Banco): Promise<Comunicacao[]> {
+  return banco
+    .select({
+      id: comunicacoes.id,
+      protocolo: solicitacoes.protocolo,
+      email: comunicacoes.destinatario,
+      status: decisoes.status,
+      situacao: comunicacoes.situacao,
+    })
+    .from(comunicacoes)
+    .innerJoin(decisoes, eq(decisoes.id, comunicacoes.decisaoId))
+    .innerJoin(solicitacoes, eq(solicitacoes.id, decisoes.solicitacaoId))
+    .orderBy(desc(comunicacoes.criadaEm));
 }

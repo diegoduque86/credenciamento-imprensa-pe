@@ -71,6 +71,7 @@ erDiagram
 - **Histórico.** Cada aprovação, rejeição ou reabertura vira uma linha em `decisoes`, com quem decidiu e quando.
 - **Decisões simultâneas.** Se duas pessoas analisam o mesmo pedido, vale a primeira e a segunda recebe um erro.
 - **E-mails.** A decisão entra na fila `comunicacoes`. Reabrir cancela a mensagem que ainda não saiu.
+- **CPF e foto.** Não vão na lista da SECOM. São lidos um a um, ao abrir a análise, por quem tem sessão.
 - **Protocolo.** O banco numera em sequência. Pode haver saltos quando um envio é recusado.
 
 - **Usuários.** São desativados, nunca apagados, para o histórico manter quem decidiu.

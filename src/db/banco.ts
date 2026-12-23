@@ -1,5 +1,6 @@
 import "server-only";
 import { drizzle } from "drizzle-orm/node-postgres";
+import { criarProtecaoCpf } from "./cpf";
 import type { Banco } from "./solicitacoes";
 
 async function conectar(): Promise<Banco> {
@@ -21,4 +22,13 @@ export function obterBanco(): Promise<Banco> {
     throw erro;
   });
   return guardado.bancoCredenciamento;
+}
+
+export async function obterProtecaoCpf() {
+  let chave = process.env.CPF_CHAVE;
+  if (!chave && !process.env.DATABASE_URL && process.env.NODE_ENV === "development") {
+    await obterBanco();
+    chave = await (await import("./banco-local")).lerChaveLocal();
+  }
+  return criarProtecaoCpf(chave);
 }

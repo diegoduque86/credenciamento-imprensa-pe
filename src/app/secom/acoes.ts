@@ -2,7 +2,8 @@
 
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
-import { obterBanco } from "@/db/banco";
+import { obterBanco, obterProtecaoCpf } from "@/db/banco";
+import { ErroDeSolicitacao, decidirSolicitacao, lerCpf } from "@/db/solicitacoes";
 import {
   ErroDeUsuario,
   criarUsuario,
@@ -12,7 +13,8 @@ import {
   sair,
   trocarSenha,
 } from "@/db/usuarios";
-import { apagarCodigo, gravarCodigo, lerCodigo, usuarioAtual } from "@/lib/sessao";
+import { analistaAtual, apagarCodigo, gravarCodigo, lerCodigo, usuarioAtual } from "@/lib/sessao";
+import { ROTULO_STATUS, idValido, type Status } from "@/lib/solicitacao";
 
 const texto = (dados: FormData, campo: string) => {
   const valor = dados.get(campo);
@@ -26,8 +28,8 @@ function semAcesso() {
 }
 
 async function administradorAtual() {
-  const usuario = await usuarioAtual();
-  return usuario?.administrador && !usuario.senhaProvisoria ? usuario : null;
+  const usuario = await analistaAtual();
+  return usuario?.administrador ? usuario : null;
 }
 
 export interface EstadoFormulario {
@@ -134,4 +136,42 @@ export async function acaoAlterarUsuario(
       refresh();
   }
   return {};
+}
+
+/** Aprova, rejeita ou reabre (`pendente`) um pedido em nome de quem está com a sessão aberta. */
+export async function acaoDecidir(
+  solicitacaoId: string,
+  status: Status,
+  observacao: string,
+): Promise<{ erro?: string }> {
+  const usuario = await analistaAtual();
+  if (!usuario) return semAcesso();
+  // Os tipos não valem em tempo de execução: a chamada pode vir de fora da tela.
+  if (
+    !idValido(solicitacaoId) ||
+    !Object.hasOwn(ROTULO_STATUS, status) ||
+    typeof observacao !== "string" ||
+    observacao.length > 500
+  )
+    return { erro: "Não foi possível registrar a decisão." };
+
+  try {
+    await decidirSolicitacao(await obterBanco(), {
+      solicitacaoId,
+      usuarioId: usuario.id,
+      status,
+      observacao,
+    });
+  } catch (erro) {
+    if (!(erro instanceof ErroDeSolicitacao)) throw erro;
+    refresh();
+    return { erro: erro.message };
+  }
+  refresh();
+  return {};
+}
+
+export async function acaoLerCpf(solicitacaoId: string): Promise<string | null> {
+  if (!(await analistaAtual()) || !idValido(solicitacaoId)) return null;
+  return lerCpf(await obterBanco(), await obterProtecaoCpf(), solicitacaoId);
 }

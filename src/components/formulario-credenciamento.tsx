@@ -11,8 +11,9 @@ import {
   Typography,
 } from "@uigovpe/components";
 import Link from "next/link";
-import { useEffect, useRef, useState, type FormEvent } from "react";
-import { FORMULARIO_EXEMPLO } from "@/lib/exemplos";
+import { useEffect, useRef, useState, useTransition, type FormEvent } from "react";
+import { acaoRegistrar } from "@/app/acoes";
+import { FORMULARIO_EXEMPLO, gerarCpfExemplo } from "@/lib/exemplos";
 import {
   CAMPOS,
   FORMULARIO_VAZIO,
@@ -25,11 +26,9 @@ import {
   type DadosFormulario,
   type Erros,
   type Foto,
-  type Solicitacao,
 } from "@/lib/solicitacao";
 import { AvisoPrivacidade } from "./aviso-privacidade";
 import { Cracha } from "./cracha";
-import { useSolicitacoes } from "./solicitacoes-provider";
 
 const AJUDA_FOTO = "JPG ou PNG, até 5 MB. Prefira uma foto frontal, com fundo claro.";
 
@@ -49,11 +48,20 @@ function lerFoto(arquivo: File): Promise<Foto> {
   });
 }
 
+async function montarEnvio({ foto, ciente, ...textos }: DadosFormulario): Promise<FormData> {
+  const envio = new FormData();
+  for (const [campo, valor] of Object.entries(textos)) envio.set(campo, valor);
+  envio.set("ciente", ciente ? "sim" : "");
+  if (foto) envio.set("foto", await (await fetch(foto.url)).blob(), foto.nome);
+  return envio;
+}
+
 export function FormularioCredenciamento() {
-  const { registrar } = useSolicitacoes();
   const [dados, setDados] = useState<DadosFormulario>(FORMULARIO_VAZIO);
   const [erros, setErros] = useState<Erros>({});
-  const [enviada, setEnviada] = useState<Solicitacao | null>(null);
+  const [enviada, setEnviada] = useState<{ nome: string; protocolo: string } | null>(null);
+  const [falhou, setFalhou] = useState(false);
+  const [enviando, iniciarEnvio] = useTransition();
   const leituraAtual = useRef(0);
 
   function alterar<C extends Campo>(campo: C, valor: DadosFormulario[C]) {
@@ -81,17 +89,38 @@ export function FormularioCredenciamento() {
 
   function enviar(evento: FormEvent) {
     evento.preventDefault();
+    if (enviando) return;
     const encontrados = validar(dados);
     // Mantém o motivo específico quando a foto escolhida foi recusada.
     if (encontrados.foto && erros.foto) encontrados.foto = erros.foto;
-    setErros(encontrados);
+    setFalhou(false);
+    if (mostrarErros(encontrados)) return;
 
+    iniciarEnvio(async () => {
+      try {
+        const resultado = await acaoRegistrar(await montarEnvio(dados));
+        if ("erros" in resultado) mostrarErros(resultado.erros);
+        else setEnviada({ nome: dados.nomeCompleto.trim(), protocolo: resultado.protocolo });
+      } catch {
+        setFalhou(true);
+      }
+    });
+  }
+
+  /** Leva o foco ao primeiro campo com erro. Devolve se havia algum. */
+  function mostrarErros(encontrados: Erros) {
+    setErros(encontrados);
     const primeiro = CAMPOS.find((campo) => encontrados[campo]);
-    if (primeiro) {
-      document.getElementById(primeiro)?.focus();
-      return;
-    }
-    setEnviada(registrar(dados));
+    if (primeiro) document.getElementById(primeiro)?.focus();
+    return Boolean(primeiro);
+  }
+
+  async function preencherExemplo() {
+    setDados({ ...FORMULARIO_EXEMPLO, cpf: gerarCpfExemplo() });
+    setErros({});
+    setFalhou(false);
+    const imagem = await (await fetch("/foto-exemplo.png")).blob();
+    await escolherFoto(new File([imagem], "foto-exemplo.png", { type: "image/png" }));
   }
 
   function recomecar() {
@@ -101,7 +130,7 @@ export function FormularioCredenciamento() {
     setEnviada(null);
   }
 
-  if (enviada) return <Confirmacao solicitacao={enviada} aoRecomecar={recomecar} />;
+  if (enviada) return <Confirmacao {...enviada} aoRecomecar={recomecar} />;
 
   const quantidadeErros = CAMPOS.filter((campo) => erros[campo]).length;
   const estado = (campo: Campo, ajuda?: string) => ({
@@ -160,11 +189,8 @@ export function FormularioCredenciamento() {
               type="button"
               outlined
               label="Preencher exemplo"
-              onClick={() => {
-                leituraAtual.current++;
-                setDados(FORMULARIO_EXEMPLO);
-                setErros({});
-              }}
+              disabled={enviando}
+              onClick={preencherExemplo}
             />
           </div>
 
@@ -178,6 +204,14 @@ export function FormularioCredenciamento() {
                     ? "Há 1 campo para corrigir"
                     : `Há ${quantidadeErros} campos para corrigir`
                 }
+              />
+            )}
+            {falhou && (
+              <Message
+                severity="error"
+                className="mensagem"
+                summary="Não foi possível enviar"
+                text="Seus dados continuam na tela. Confira a conexão e tente de novo."
               />
             )}
           </div>
@@ -305,7 +339,7 @@ export function FormularioCredenciamento() {
             )}
           </div>
 
-          <Button type="submit" label="Enviar solicitação" className="botao-enviar" />
+          <Button type="submit" label="Enviar solicitação" loading={enviando} className="botao-enviar" />
         </form>
       </Card>
 
@@ -314,10 +348,12 @@ export function FormularioCredenciamento() {
 }
 
 function Confirmacao({
-  solicitacao,
+  nome,
+  protocolo,
   aoRecomecar,
 }: {
-  solicitacao: Solicitacao;
+  nome: string;
+  protocolo: string;
   aoRecomecar: () => void;
 }) {
   const titulo = useRef<HTMLDivElement>(null);
@@ -331,10 +367,10 @@ function Confirmacao({
       <Card>
         <div ref={titulo} tabIndex={-1} className="confirmacao-texto">
           <Typography variant="h2">Solicitação recebida</Typography>
-          <p>O credenciamento fictício de {solicitacao.nomeCompleto} foi registrado nesta demonstração.</p>
+          <p>O pedido de {nome} foi registrado neste ambiente de demonstração.</p>
           <dl className="protocolo">
             <dt>Protocolo da solicitação</dt>
-            <dd>{solicitacao.protocolo}</dd>
+            <dd>{protocolo}</dd>
           </dl>
           <p>
             A equipe da SECOM analisará o pedido. Na versão definitiva, a decisão será enviada por

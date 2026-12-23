@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { gerarCpfExemplo } from "./exemplos.ts";
 import {
   FORMULARIO_VAZIO,
   TAMANHO_MAXIMO_FOTO,
@@ -7,7 +8,6 @@ import {
   formatarCpf,
   formatarTelefone,
   gerarCsv,
-  proximoProtocolo,
   validar,
   validarFoto,
   type DadosFormulario,
@@ -37,6 +37,7 @@ test("confere os dígitos verificadores do CPF", () => {
   assert.equal(cpfValido("529.982.247-25"), true);
   assert.equal(cpfValido("529.982.247-26"), false);
   assert.equal(cpfValido("111.111.111-11"), false);
+  assert.equal(cpfValido(gerarCpfExemplo()), true);
 });
 
 test("formata CPF e telefone, inclusive colados", () => {
@@ -52,22 +53,15 @@ test("limita tipo e tamanho da foto", () => {
   assert.ok(validarFoto({ tipo: "application/pdf", tamanho: 10 }));
 });
 
-test("numera protocolos em sequência", () => {
-  assert.equal(proximoProtocolo([]), "PE-2027-0001");
-  assert.equal(
-    proximoProtocolo([{ protocolo: "PE-2027-0006" }, { protocolo: "PE-2027-0002" }]),
-    "PE-2027-0007",
-  );
-});
-
 test("exporta CSV sem deixar fórmulas passarem", () => {
   const csv = gerarCsv([
     {
       ...valido,
+      id: "1",
       protocolo: "PE-2027-0001",
       recebidaEm: "2026-12-16T12:00:00-03:00",
       status: "pendente",
-      observacao: "",
+      decisao: null,
       veiculo: '=1+1 "A"',
     },
   ]);
