@@ -8,6 +8,8 @@ export const FUNCOES = [
 ] as const;
 
 export const TAMANHO_MAXIMO_FOTO = 5 * 1024 * 1024;
+/** Máximo de caracteres. O banco aplica os mesmos limites. */
+export const LIMITES = { nomeCompleto: 150, nomeCracha: 32, veiculo: 60, email: 254 } as const;
 export const TIPOS_DE_FOTO = ["image/jpeg", "image/png"];
 
 /** Campos do formulário, na ordem em que aparecem na tela. */
@@ -142,6 +144,10 @@ export function validar(dados: DadosFormulario): Erros {
     erros.email = "Informe um e-mail válido, como nome@veiculo.com.br.";
   if (![10, 11].includes(digitos(dados.telefone).length))
     erros.telefone = "Informe o telefone com DDD.";
+  for (const campo of ["nomeCompleto", "nomeCracha", "veiculo", "email"] as const) {
+    if (dados[campo].trim().length > LIMITES[campo])
+      erros[campo] = `Use até ${LIMITES[campo]} caracteres.`;
+  }
   if (!dados.ciente) erros.ciente = "Confirme que leu o aviso de privacidade.";
 
   return erros;
